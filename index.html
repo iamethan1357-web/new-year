@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0B1026" />
+<title>A garden that never wilts ✦ Happy New Year, Aara ji</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --sunset: #FF8C42;
+    --dusk: #7C3AED;
+    --night: #0B1026;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--night);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: #fff;
+  }
+  #canvas-wrap { position: fixed; inset: 0; z-index: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* Soft vignette that deepens as night falls */
+  #vignette {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(5, 6, 20, 0.55) 100%);
+    opacity: 0.35; transition: opacity 2s ease;
+  }
+
+  #intro {
+    position: fixed; z-index: 3; left: 0; right: 0; top: 12%;
+    padding: 0 24px; text-align: center;
+    pointer-events: none;
+    opacity: 0; transform: translateY(14px);
+    transition: opacity 1.4s ease, transform 1.4s ease;
+  }
+  #intro.visible { opacity: 1; transform: translateY(0); }
+  #intro .eyebrow {
+    font-size: clamp(10px, 1.6vw, 13px);
+    letter-spacing: 0.34em; text-transform: uppercase;
+    color: rgba(255, 226, 198, 0.82);
+    margin-bottom: 14px;
+  }
+  #intro h1 {
+    font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    font-weight: 500;
+    font-size: clamp(24px, 4.8vw, 50px);
+    line-height: 1.32;
+    letter-spacing: 0.01em;
+    background: linear-gradient(100deg, #FFD8B0 0%, #FFA9C9 45%, #D9B8FF 100%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    text-shadow: 0 4px 40px rgba(255, 140, 66, 0.18);
+    max-width: 760px; margin: 0 auto;
+  }
+  #intro .spark { color: #FFE2B8; -webkit-text-fill-color: #FFE2B8; }
+
+  #skip {
+    position: fixed; z-index: 5; top: max(16px, env(safe-area-inset-top));
+    right: max(16px, env(safe-area-inset-right));
+    padding: 9px 15px; border-radius: 999px;
+    border: 1px solid rgba(255, 235, 210, 0.28);
+    background: rgba(11, 16, 38, 0.38);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: rgba(255, 240, 224, 0.9);
+    font-size: 12px; letter-spacing: 0.06em; cursor: pointer;
+    transition: background 0.25s, border-color 0.25s, opacity 0.6s;
+  }
+  #skip:hover { background: rgba(124, 58, 237, 0.35); border-color: rgba(255, 235, 210, 0.55); }
+  #skip.hidden, #music.hidden { opacity: 0; pointer-events: none; }
+
+  #music {
+    position: fixed; z-index: 12; top: max(16px, env(safe-area-inset-top));
+    left: max(16px, env(safe-area-inset-left));
+    padding: 9px 15px; border-radius: 999px;
+    border: 1px solid rgba(255, 235, 210, 0.28);
+    background: rgba(11, 16, 38, 0.38);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: rgba(255, 240, 224, 0.9);
+    font-size: 12px; letter-spacing: 0.06em; cursor: pointer;
+    transition: background 0.25s, border-color 0.25s, opacity 0.6s;
+  }
+  #music:hover { background: rgba(124, 58, 237, 0.35); border-color: rgba(255, 235, 210, 0.55); }
+  #musicHint {
+    position: fixed; z-index: 11; left: 50%;
+    transform: translateX(-50%);
+    bottom: max(38px, calc(env(safe-area-inset-bottom) + 28px));
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(11, 16, 38, 0.48);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 235, 210, 0.22);
+    font-size: 12px; letter-spacing: 0.05em; white-space: nowrap;
+    color: rgba(255, 240, 224, 0.92);
+    opacity: 0; pointer-events: none; transition: opacity 0.6s ease;
+  }
+  #musicHint.visible { opacity: 1; }
+
+  #progress {
+    position: fixed; z-index: 4; left: 20px; right: 20px; bottom: max(18px, env(safe-area-inset-bottom));
+    height: 2px; border-radius: 2px; background: rgba(255,255,255,0.12);
+    overflow: hidden; opacity: 0; transition: opacity 0.8s ease;
+  }
+  #progress.visible { opacity: 1; }
+  #progress > i {
+    display: block; height: 100%; width: 0%;
+    background: linear-gradient(90deg, #FF8C42, #FFA9C9, #C4B5FD);
+    box-shadow: 0 0 12px rgba(255, 169, 201, 0.9);
+  }
+
+  #final {
+    position: fixed; z-index: 6; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom));
+    opacity: 0; pointer-events: none;
+    transition: opacity 1.3s ease;
+  }
+  #final.visible { opacity: 1; pointer-events: auto; }
+  #card {
+    width: min(640px, 100%);
+    max-height: 88vh; overflow-y: auto;
+    padding: clamp(26px, 5vw, 48px) clamp(22px, 5vw, 48px);
+    border-radius: 24px;
+    background: linear-gradient(155deg, rgba(24, 20, 52, 0.80), rgba(11, 16, 38, 0.88));
+    border: 1px solid rgba(255, 214, 170, 0.28);
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55),
+                0 0 60px rgba(255, 140, 66, 0.12),
+                inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    transform: translateY(26px) scale(0.98);
+    transition: transform 1.3s cubic-bezier(0.22, 1, 0.36, 1);
+    scrollbar-width: thin; scrollbar-color: rgba(255,214,170,0.35) transparent;
+  }
+  #final.visible #card { transform: translateY(0) scale(1); }
+  #card .tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase;
+    color: rgba(255, 214, 170, 0.85); margin-bottom: 18px;
+  }
+  #card .tag::before {
+    content: ""; width: 22px; height: 1px;
+    background: linear-gradient(90deg, #FF8C42, rgba(255,214,170,0.2));
+  }
+  #wishTitle {
+    font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    font-weight: 500;
+    font-size: clamp(26px, 4.5vw, 40px);
+    line-height: 1.28;
+    margin-bottom: 22px;
+    background: linear-gradient(100deg, #FFE2B8, #FFA9C9 50%, #D9B8FF);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #wishBody {
+    font-size: clamp(15px, 2.3vw, 17px);
+    line-height: 1.85;
+    color: rgba(246, 240, 255, 0.90);
+    white-space: pre-wrap;
+    letter-spacing: 0.01em;
+  }
+  #card .divider {
+    height: 1px; margin: 28px 0 20px;
+    background: linear-gradient(90deg, rgba(255,214,170,0.32), transparent);
+  }
+  #card .footer {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 14px;
+  }
+  #card .signoff {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic; font-size: 14px;
+    color: rgba(255, 214, 170, 0.78);
+  }
+  #card .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #waBtn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 20px; border-radius: 999px;
+    background: linear-gradient(110deg, #FFB36B, #FF8CAB);
+    color: #24122c; font-weight: 600; font-size: 13px;
+    letter-spacing: 0.01em; text-decoration: none; cursor: pointer;
+    box-shadow: 0 8px 26px rgba(255, 140, 171, 0.32);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  #waBtn:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(255, 140, 171, 0.48); }
+  #replay {
+    padding: 10px 17px; border-radius: 999px;
+    border: 1px solid rgba(255, 214, 170, 0.35);
+    background: rgba(255, 140, 66, 0.12);
+    color: #FFE2B8; font-size: 13px; cursor: pointer;
+    transition: background 0.25s, transform 0.25s;
+  }
+  #replay:hover { background: rgba(255, 140, 66, 0.28); transform: translateY(-1px); }
+
+  #fallback {
+    position: fixed; z-index: 10; inset: 0; display: none;
+    align-items: center; justify-content: center; padding: 28px;
+    background: var(--night); text-align: center;
+    font-family: Georgia, serif; font-size: 18px; line-height: 1.7;
+    color: #FFE2B8;
+  }
+  @media (max-width: 600px) {
+    #intro { top: 10%; }
+    #card { border-radius: 18px; }
+  }
+</style>
+</head>
+<body>
+<audio id="musicAudio" preload="auto" loop></audio>
+<div id="canvas-wrap"></div>
+<div id="vignette"></div>
+
+<div id="intro">
+  <div class="eyebrow">✦ &nbsp; a little new year wish &nbsp; ✦</div>
+  <h1>POV she loves flowers<span class="spark">...</span> so I coded her a garden that <span class="spark">never wilts</span></h1>
+</div>
+
+<button id="music" type="button" aria-label="Play background music">♪ 🎵 Music off</button>
+<div id="musicHint">Tap anywhere to play the song 🎵</div>
+
+<button id="skip" type="button" aria-label="Skip to the wish">Skip to the wish ✦</button>
+<div id="progress"><i></i></div>
+
+<div id="final" aria-live="polite">
+  <div id="card">
+    <div class="tag">For Aara ji</div>
+    <h2 id="wishTitle"></h2>
+    <div id="wishBody"></div>
+    <div class="divider"></div>
+    <div class="footer">
+      <span class="signoff">— from someone who'd rather make you smile than send a text ✦</span>
+      <div class="actions">
+        <a id="waBtn" href="#" target="_blank" rel="noopener noreferrer">Wish same to u 💌</a>
+        <button id="replay" type="button">Replay ↻</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="fallback">This garden needs WebGL to bloom.<br />Try opening it in a modern browser ✦</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ============================================================
+   Your final message — edit this string any time you like ✦
+   ============================================================ */
+const FINAL_WISH = `Happy New Year my 11:11 person,Aara ji 🎉✨
+
+U don't Deserve a simple that's I thought let's put some efforts ,Honestly, you are the best thing of this, year, so the first wish is only for you 😅
+
+So yeah, my only wish is, you keep smiling like this 😊, and maybe sometimes because of me also 😋
+
+Baaki let's start this year in a good way? If you are free, shall we spend some time together? Like, shall we go out somewhere? 👀
+
+It will be fun 🥳`;
+const FINAL_TITLE = 'Heheh, one more surprise ✦';
+
+const garden = { neverWilts: true };
+const DURATION = 20; // seconds of animation before the final message
+
+const [headline, ...paras] = FINAL_WISH.split('\n\n');
+document.getElementById('wishTitle').textContent = paras.length ? headline : FINAL_TITLE;
+document.getElementById('wishBody').textContent = paras.length ? paras.join('\n\n') : FINAL_WISH;
+
+// "Wish same to u" button — opens WhatsApp with a ready-to-send reply
+const WA_REPLY = 'Happy New Year! Wish same to you too 🎉✨😊';
+document.getElementById('waBtn').href =
+  'https://wa.me/?text=' + encodeURIComponent(WA_REPLY);
+
+/* ---------- Background music ----------
+   Drop your song file into the  audio/  folder as  hangover.m4a  (mp3,
+   wav or ogg also work — the code auto-detects the extension).
+   Tap the ♪ button — or tap anywhere once on mobile — to play.
+   Autoplay is blocked by browsers, so the first tap is required.      */
+const musicEl = document.getElementById('musicAudio');
+const musicBtn = document.getElementById('music');
+const musicHint = document.getElementById('musicHint');
+
+const MUSIC_FILES = ['audio/hangover.m4a', 'audio/hangover.mp3', 'audio/hangover.wav', 'audio/hangover.ogg'];
+let musicDead = false;
+let musicRequested = false; // user tapped to start (or desktop autoplay allowed)
+
+function setMusicState() {
+  musicBtn.textContent = musicEl.paused ? '♪ 🎵 Music off' : '♪ 🎵 Music on';
+  musicBtn.classList.toggle('hidden', musicDead);
+}
+
+// Probe candidates with a ranged fetch so missing files don't 404 in console,
+// then load whichever exists (first match wins).
+async function loadMusic() {
+  for (const f of MUSIC_FILES) {
+    try {
+      const res = await fetch(f, { method: 'GET', headers: { Range: 'bytes=0-0' } });
+      if (res.ok || res.status === 206) {
+        musicEl.src = f;
+        musicEl.load();
+        return;
+      }
+    } catch (e) { /* network/probe failed — fall through to next candidate */ }
+  }
+  // Song not found in audio/ — hide the button quietly
+  musicDead = true;
+  musicBtn.classList.add('hidden');
+  musicHint.classList.remove('visible');
+}
+loadMusic();
+
+function requestMusic() {
+  if (musicDead) return;
+  musicRequested = true;
+  musicHint.classList.remove('visible');
+  if (!musicEl.paused || musicEl.readyState >= 2) startMusic();
+  else musicEl.addEventListener('canplay', startMusic, { once: true });
+}
+// Start playback once the file is actually loaded (guards against 404 mid-request)
+function startMusic() {
+  if (musicDead) return;
+  musicEl.play().then(setMusicState).catch(() => {
+    // Transient rejection while media settles — retry briefly, else show hint
+    if (musicRequested) setTimeout(startMusic, 400);
+    else musicHint.classList.add('visible');
+  });
+}
+musicEl.addEventListener('canplay', () => { if (musicRequested && musicEl.paused) startMusic(); });
+musicEl.addEventListener('error', () => {
+  // Probing already confirmed a file exists; a media error here means it's
+  // unplayable — hide the button rather than looping.
+  musicDead = true;
+  musicBtn.classList.add('hidden');
+  musicHint.classList.remove('visible');
+});
+
+// Mobile browsers need a user gesture before audio can play — start on the first tap anywhere
+function tryStartMusic() { requestMusic(); }
+musicBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (musicEl.paused) requestMusic();
+  else { musicEl.pause(); setMusicState(); }
+});
+window.addEventListener('pointerdown', (e) => {
+  // Let the button's own click handle the toggle; start from any other tap
+  if (e.target.closest('#music')) return;
+  tryStartMusic();
+}, { once: true, passive: true });
+window.addEventListener('load', () => {
+  // Desktop browsers may allow autoplay with sound; try quietly on load
+  const desktop = !/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && window.innerWidth >= 768;
+  if (desktop) requestMusic();
+});
+setMusicState();
+
+/* ---------- Quality / responsive setup ---------- */
+const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+const quality = isMobile ? 0.18 : 1.0;
+const GRASS_COUNT = Math.round(200000 * quality);   // 200,000 on desktop
+const FLOWER_COUNT = Math.round(950 * quality);     // 950 on desktop
+const FIREFLY_COUNT = 120;                          // 120 fireflies
+
+/* ---------- Renderer + post-processing ---------- */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch (e) {
+  document.getElementById('fallback').style.display = 'flex';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.getElementById('canvas-wrap').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x3a2450, 0.016);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 400);
+camera.position.set(20, 9.5, 14);
+camera.lookAt(0, 1.6, 0);
+
+const composer = new EffectComposer(renderer);
+composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+composer.setSize(window.innerWidth, window.innerHeight);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  1.2,  // strength
+  0.6,  // radius
+  0.2   // threshold
+);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+/* ---------- Lights ---------- */
+const ambient = new THREE.AmbientLight(0x8b78a8, 0.32);
+scene.add(ambient);
+const moonLight = new THREE.DirectionalLight(0xc8daff, 0.35);
+moonLight.position.set(18, 26, -22);
+scene.add(moonLight);
+const warmFill = new THREE.DirectionalLight(0xff9b5c, 0.55);
+warmFill.position.set(-15, 8, 12);
+scene.add(warmFill);
+
+/* ---------- Shared GLSL: Ashima 3D simplex noise ---------- */
+const SIMPLEX_GLSL = `
+vec3 mod289(vec3 x){ return x - floor(x * (1.0/289.0)) * 289.0; }
+vec4 mod289(vec4 x){ return x - floor(x * (1.0/289.0)) * 289.0; }
+vec4 permute(vec4 x){ return mod289(((x*34.0)+1.0)*x); }
+vec4 taylorInvSqrt(vec4 r){ return 1.79284291400159 - 0.85373472095314 * r; }
+float snoise(vec3 v){
+  const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+  const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+  vec3 i  = floor(v + dot(v, C.yyy));
+  vec3 x0 = v - i + dot(i, C.xxx);
+  vec3 g = step(x0.yzx, x0.xyz);
+  vec3 l = 1.0 - g;
+  vec3 i1 = min(g.xyz, l.zxy);
+  vec3 i2 = max(g.xyz, l.zxy);
+  vec3 x1 = x0 - i1 + C.xxx;
+  vec3 x2 = x0 - i2 + C.yyy;
+  vec3 x3 = x0 - D.yyy;
+  i = mod289(i);
+  vec4 p = permute(permute(permute(
+             i.z + vec4(0.0, i1.z, i2.z, 1.0))
+           + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+           + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+  float n_ = 0.142857142857;
+  vec3 ns = n_ * D.wyz - D.xzx;
+  vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+  vec4 x_ = floor(j * ns.z);
+  vec4 y_ = floor(j - 7.0 * x_);
+  vec4 x = x_ * ns.x + ns.yyyy;
+  vec4 y = y_ * ns.x + ns.yyyy;
+  vec4 h = 1.0 - abs(x) - abs(y);
+  vec4 b0 = vec4(x.xy, y.xy);
+  vec4 b1 = vec4(x.zw, y.zw);
+  vec4 s0 = floor(b0) * 2.0 + 1.0;
+  vec4 s1 = floor(b1) * 2.0 + 1.0;
+  vec4 sh = -step(h, vec4(0.0));
+  vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+  vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+  vec3 p0 = vec3(a0.xy, h.x);
+  vec3 p1 = vec3(a0.zw, h.y);
+  vec3 p2 = vec3(a1.xy, h.z);
+  vec3 p3 = vec3(a1.zw, h.w);
+  vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+  vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+  m = m * m;
+  return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+}
+`;
+
+/* ---------- Sky shader: sunset -> dusk -> night with stars & moon ---------- */
+const skyUniforms = { uTime: { value: 0 }, uNight: { value: 0 } };
+const skyMat = new THREE.ShaderMaterial({
+  uniforms: skyUniforms,
+  side: THREE.BackSide,
+  depthWrite: false,
+  fog: false,
+  vertexShader: `
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform float uNight;
+    varying vec3 vDir;
+    float hash(vec3 p){
+      p = fract(p * 0.3183099 + 0.1);
+      p *= 17.0;
+      return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+    void main() {
+      vec3 d = normalize(vDir);
+      float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+      vec3 sunset = vec3(1.000, 0.549, 0.259); // #FF8C42
+      vec3 dusk   = vec3(0.486, 0.227, 0.922); // #7C3AED
+      vec3 night  = vec3(0.043, 0.063, 0.149); // #0B1026
+
+      // uTime drives the gradient lerp from sunset through dusk into night
+      float t = clamp(uTime / 16.0, 0.0, 1.0);
+      vec3 col = mix(sunset, dusk, smoothstep(0.0, 0.72, h + t * 0.68));
+      col = mix(col, night, smoothstep(0.25, 1.0, h + t * 1.15));
+
+      // Warm sun glow near the horizon at the start
+      float sunGlow = pow(max(dot(d, normalize(vec3(-0.55, 0.08, 0.8))), 0.0), 8.0);
+      col += vec3(1.0, 0.45, 0.22) * sunGlow * (1.0 - t) * 0.35;
+
+      // Moon + halo as night falls
+      vec3 moonDir = normalize(vec3(0.42, 0.55, -0.72));
+      float md = dot(d, moonDir);
+      float disc = smoothstep(0.9989, 0.9995, md);
+      float halo = pow(max(md, 0.0), 90.0) * 0.45;
+      col += vec3(0.88, 0.92, 1.0) * (disc * 1.8 + halo) * smoothstep(0.25, 0.9, uNight);
+
+      // Twinkling stars
+      vec3 g = d * 240.0;
+      vec3 id = floor(g);
+      vec3 f = fract(g) - 0.5;
+      float r = hash(id);
+      float star = smoothstep(0.07, 0.0, length(f)) * step(0.988, r)
+                 * (0.6 + 0.4 * sin(uTime * 2.6 + r * 90.0));
+      col += vec3(0.95, 0.94, 1.0) * star * smoothstep(0.35, 0.95, uNight) * smoothstep(0.05, 0.35, d.y);
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(220, 32, 20), skyMat);
+scene.add(sky);
+
+/* ---------- Ground meadow ---------- */
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x1b2b1d, roughness: 1.0, metalness: 0.0 });
+const ground = new THREE.Mesh(new THREE.CircleGeometry(75, 64), groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.02;
+scene.add(ground);
+
+/* ---------- Grass system: 200,000 instanced blades w/ simplex wind ---------- */
+function makeBladeGeometry() {
+  const segs = 3, h = 0.72, w = 0.058;
+  const pos = [], norm = [], uv = [], idx = [];
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const half = w * (1 - t * 0.94) * 0.5;
+    pos.push(-half, h * t, 0, half, h * t, 0);
+    norm.push(0, 0.35, 0.94, 0, 0.35, 0.94);
+    uv.push(0, t, 1, t);
+    if (i < segs) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+
+const grassUniforms = { uTime: { value: 0 }, uWindStrength: { value: 0.3 }, uNight: { value: 0 } };
+const grassMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  roughness: 0.85,
+  metalness: 0.0,
+  side: THREE.DoubleSide
+});
+grassMat.customProgramCacheKey = () => 'grass-simplex-wind-v1';
+grassMat.onBeforeCompile = (shader) => {
+  Object.assign(shader.uniforms, grassUniforms);
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `
+      #include <common>
+      uniform float uTime;
+      uniform float uWindStrength;
+      uniform float uNight;
+      varying float vBladeH;
+      ${SIMPLEX_GLSL}
+    `)
+    .replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vec3 instPos = vec3(0.0);
+      #ifdef USE_INSTANCING
+        instPos = instanceMatrix[3].xyz;
+      #endif
+      float bladeH = clamp(transformed.y / 0.72, 0.0, 1.0);
+      vBladeH = bladeH;
+      float bend = bladeH * bladeH;
+      float n = snoise(vec3(instPos.xz * 0.14, uTime * 0.28));
+      // wind displacement with simplex noise
+      transformed.x += sin(uTime * 1.2 + instPos.x * 0.35 + instPos.z * 0.25)
+                     * uWindStrength * bend
+                     + n * uWindStrength * 0.55 * bend;
+      transformed.z += cos(uTime * 0.95 + instPos.z * 0.4)
+                     * uWindStrength * 0.45 * bend;
+    `);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `
+      #include <common>
+      uniform float uNight;
+      varying float vBladeH;
+    `)
+    .replace('#include <color_fragment>', `
+      #include <color_fragment>
+      diffuseColor.rgb *= mix(0.72, 1.18, vBladeH);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.52, 0.62, 0.95), uNight * 0.45);
+    `);
+};
+
+const grass = new THREE.InstancedMesh(makeBladeGeometry(), grassMat, GRASS_COUNT);
+grass.frustumCulled = false;
+const dummy = new THREE.Object3D();
+const grassColor = new THREE.Color();
+const GARDEN_RADIUS = isMobile ? 16 : 26;
+for (let i = 0; i < GRASS_COUNT; i++) {
+  const r = Math.sqrt(Math.random()) * GARDEN_RADIUS;
+  const a = Math.random() * Math.PI * 2;
+  dummy.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+  dummy.rotation.set(0, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.22);
+  const s = 0.65 + Math.random() * 0.95;
+  dummy.scale.set(s, s * (0.7 + Math.random() * 0.75), s);
+  dummy.updateMatrix();
+  grass.setMatrixAt(i, dummy.matrix);
+  grassColor.setHSL(0.27 + Math.random() * 0.08, 0.42 + Math.random() * 0.28, 0.20 + Math.random() * 0.15);
+  grass.setColorAt(i, grassColor);
+}
+grass.instanceMatrix.needsUpdate = true;
+if (grass.instanceColor) grass.instanceColor.needsUpdate = true;
+scene.add(grass);
+
+/* ---------- Flowers: 950 unique instanced flowers (5 petal planes + center sphere) ---------- */
+function makeFlowerGeometry() {
+  const parts = [];
+  const petalBase = new THREE.PlaneGeometry(0.34, 0.54, 2, 3);
+  const p = petalBase.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    const t = (y + 0.27) / 0.54;
+    p.setX(i, x * (0.35 + 0.65 * Math.sin(Math.PI * (0.12 + 0.82 * t))));
+    p.setZ(i, -0.16 * t * t); // gentle petal curl
+  }
+  petalBase.computeVertexNormals();
+
+  const stamp = (g, col, glow) => {
+    const n = g.attributes.position.count;
+    const colors = new Float32Array(n * 3);
+    const glows = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
+      glows[i] = glow;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    g.setAttribute('aGlow', new THREE.BufferAttribute(glows, 1));
+    parts.push(g);
+  };
+
+  const white = new THREE.Color(1, 1, 1); // multiplied by per-instance HSL color
+  for (let i = 0; i < 5; i++) {
+    const petal = petalBase.clone();
+    petal.rotateX(Math.PI / 2 - 0.48);
+    petal.translate(0, 0.52, 0.24);
+    petal.rotateY(i * Math.PI * 2 / 5);
+    stamp(petal, white, 0.55);
+  }
+  const center = new THREE.SphereGeometry(0.095, 10, 8);
+  center.translate(0, 0.55, 0);
+  stamp(center, new THREE.Color(1.0, 0.82, 0.36), 1.0);
+
+  const stem = new THREE.CylinderGeometry(0.016, 0.026, 0.54, 5);
+  stem.translate(0, 0.27, 0);
+  stamp(stem, new THREE.Color(0.34, 0.68, 0.36), 0.05);
+
+  return mergeGeometries(parts, false);
+}
+
+const flowerUniforms = { uTime: { value: 0 }, uNight: { value: 0 } };
+const flowerMat = new THREE.MeshPhysicalMaterial({
+  color: 0xffffff,
+  vertexColors: true,
+  roughness: 0.42,
+  metalness: 0.0,
+  clearcoat: 0.35,
+  clearcoatRoughness: 0.35,
+  side: THREE.DoubleSide,
+  emissive: new THREE.Color(0xffffff),
+  emissiveIntensity: 0.06
+});
+flowerMat.customProgramCacheKey = () => 'flower-sway-glow-v1';
+flowerMat.onBeforeCompile = (shader) => {
+  Object.assign(shader.uniforms, flowerUniforms);
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `
+      #include <common>
+      uniform float uTime;
+      attribute float aGlow;
+      varying vec3 vFlowerGlow;
+      varying float vGlowAmt;
+      ${SIMPLEX_GLSL}
+    `)
+    .replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vec3 instPos = vec3(0.0);
+      #ifdef USE_INSTANCING
+        instPos = instanceMatrix[3].xyz;
+      #endif
+      vFlowerGlow = vec3(1.0);
+      #ifdef USE_INSTANCING_COLOR
+        vFlowerGlow = instanceColor;
+      #endif
+      vGlowAmt = aGlow;
+      float swayH = clamp(transformed.y / 0.62, 0.0, 1.0);
+      float sway = swayH * swayH;
+      float wind = snoise(vec3(instPos.xz * 0.18, uTime * 0.32));
+      transformed.x += (sin(uTime * 1.15 + instPos.x * 0.4 + instPos.z * 0.3) * 0.12
+                     + wind * 0.07) * sway;
+      transformed.z += cos(uTime * 0.9 + instPos.z * 0.45) * 0.07 * sway;
+    `);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `
+      #include <common>
+      varying vec3 vFlowerGlow;
+      varying float vGlowAmt;
+    `)
+    .replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      totalEmissiveRadiance *= vFlowerGlow * vGlowAmt;
+    `);
+};
+
+const flowers = new THREE.InstancedMesh(makeFlowerGeometry(), flowerMat, FLOWER_COUNT);
+flowers.frustumCulled = false;
+// Curated HSL palette: blush pink, lavender, peach, coral, buttercream, white
+const hueChoices = [0.94, 0.86, 0.08, 0.02, 0.13, 0.77, 0.97];
+const flowerColor = new THREE.Color();
+for (let i = 0; i < FLOWER_COUNT; i++) {
+  // Clustered blooms, slightly denser toward the centre
+  const r = Math.pow(Math.random(), 0.72) * (GARDEN_RADIUS * 0.86);
+  const a = Math.random() * Math.PI * 2;
+  dummy.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+  dummy.rotation.set(0, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.18);
+  const s = 0.78 + Math.random() * 0.82;
+  dummy.scale.setScalar(s);
+  dummy.updateMatrix();
+  flowers.setMatrixAt(i, dummy.matrix);
+  const h = (hueChoices[i % hueChoices.length] + (Math.random() - 0.5) * 0.045 + 1) % 1;
+  flowerColor.setHSL(h, 0.58 + Math.random() * 0.34, 0.58 + Math.random() * 0.17);
+  flowers.setColorAt(i, flowerColor);
+}
+flowers.instanceMatrix.needsUpdate = true;
+if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
+scene.add(flowers);
+
+/* ---------- JS 3D simplex noise for curl-noise fireflies ---------- */
+const F2 = 0.5 * (Math.sqrt(3) - 1), G2 = (3 - Math.sqrt(3)) / 6;
+const grad3 = [[1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],[0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1]];
+const perm = new Uint8Array(512);
+{
+  const p = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) p[i] = i;
+  let seed = 1337;
+  for (let i = 255; i > 0; i--) {
+    seed = (seed * 16807) % 2147483647;
+    const j = seed % (i + 1);
+    const tmp = p[i]; p[i] = p[j]; p[j] = tmp;
+  }
+  for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+}
+function snoise3(xin, yin, zin) {
+  const s = (xin + yin + zin) * F2;
+  const i = Math.floor(xin + s), j = Math.floor(yin + s), k = Math.floor(zin + s);
+  const t = (i + j + k) * G2;
+  const x0 = xin - (i - t), y0 = yin - (j - t), z0 = zin - (k - t);
+  let i1, j1, k1, i2, j2, k2;
+  if (x0 >= y0) {
+    if (y0 >= z0) { i1=1;j1=0;k1=0; i2=1;j2=1;k2=0; }
+    else if (x0 >= z0) { i1=1;j1=0;k1=0; i2=1;j2=0;k2=1; }
+    else { i1=0;j1=0;k1=1; i2=1;j2=0;k2=1; }
+  } else {
+    if (y0 < z0) { i1=0;j1=0;k1=1; i2=0;j2=1;k2=1; }
+    else if (x0 < z0) { i1=0;j1=1;k1=0; i2=0;j2=1;k2=1; }
+    else { i1=0;j1=1;k1=0; i2=1;j2=1;k2=0; }
+  }
+  const x1=x0-i1+G2, y1=y0-j1+G2, z1=z0-k1+G2;
+  const x2=x0-i2+2*G2, y2=y0-j2+2*G2, z2=z0-k2+2*G2;
+  const x3=x0-1+3*G2, y3=y0-1+3*G2, z3=z0-1+3*G2;
+  const ii=i&255, jj=j&255, kk=k&255;
+  const corner = (x,y,z,gi) => {
+    let t0 = 0.6 - x*x - y*y - z*z;
+    if (t0 < 0) return 0;
+    const g = grad3[gi];
+    t0 *= t0;
+    return t0 * t0 * (g[0]*x + g[1]*y + g[2]*z);
+  };
+  return 32 * (
+    corner(x0,y0,z0, perm[ii+perm[jj+perm[kk]]] % 12) +
+    corner(x1,y1,z1, perm[ii+i1+perm[jj+j1+perm[kk+k1]]] % 12) +
+    corner(x2,y2,z2, perm[ii+i2+perm[jj+j2+perm[kk+k2]]] % 12) +
+    corner(x3,y3,z3, perm[ii+1+perm[jj+1+perm[kk+1]]] % 12)
+  );
+}
+// Curl of a 3D simplex-noise vector potential (divergence-free drift)
+function curlNoise(x, y, z) {
+  const e = 0.1;
+  const F1 = (a, b, c) => snoise3(a, b, c);
+  const F2 = (a, b, c) => snoise3(a + 31.7, b + 11.3, c + 5.2);
+  const F3 = (a, b, c) => snoise3(a + 67.2, b + 41.9, c + 19.4);
+  return [
+    (F3(x, y + e, z) - F3(x, y - e, z)) / (2 * e) -
+    (F2(x, y, z + e) - F2(x, y, z - e)) / (2 * e),
+    (F1(x, y, z + e) - F1(x, y, z - e)) / (2 * e) -
+    (F3(x + e, y, z) - F3(x - e, y, z)) / (2 * e),
+    (F2(x + e, y, z) - F2(x - e, y, z)) / (2 * e) -
+    (F1(x, y + e, z) - F1(x, y - e, z)) / (2 * e)
+  ];
+}
+
+/* ---------- Firefly Points + target shapes ---------- */
+function makeGlowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,250,220,0.95)');
+  g.addColorStop(0.22, 'rgba(255,215,140,0.65)');
+  g.addColorStop(0.5, 'rgba(255,160,100,0.16)');
+  g.addColorStop(1, 'rgba(255,140,80,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const fireflyPositions = new Float32Array(FIREFLY_COUNT * 3);
+const fireflySeeds = [];
+for (let i = 0; i < FIREFLY_COUNT; i++) {
+  const r = 2 + Math.random() * (GARDEN_RADIUS * 0.6);
+  const a = Math.random() * Math.PI * 2;
+  fireflySeeds.push({
+    x: Math.cos(a) * r,
+    y: 0.6 + Math.random() * 2.8,
+    z: Math.sin(a) * r,
+    phase: Math.random() * Math.PI * 2
+  });
+  fireflyPositions[i * 3] = fireflySeeds[i].x;
+  fireflyPositions[i * 3 + 1] = fireflySeeds[i].y;
+  fireflyPositions[i * 3 + 2] = fireflySeeds[i].z;
+}
+const fireflyGeo = new THREE.BufferGeometry();
+fireflyGeo.setAttribute('position', new THREE.BufferAttribute(fireflyPositions, 3));
+const fireflyMat = new THREE.PointsMaterial({
+  color: 0xffd48a,
+  size: isMobile ? 0.16 : 0.13,
+  map: makeGlowTexture(),
+  transparent: true,
+  opacity: 0.75,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  sizeAttenuation: true
+});
+const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
+fireflies.frustumCulled = false;
+scene.add(fireflies);
+
+// Heart shape in camera-facing local coordinates
+const heartTargets = [];
+for (let i = 0; i < FIREFLY_COUNT; i++) {
+  const t = (i / FIREFLY_COUNT) * Math.PI * 2;
+  const x = 16 * Math.pow(Math.sin(t), 3);
+  const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+  heartTargets.push({ x: x * 0.145, y: y * 0.145 + 0.25, z: Math.sin(t * 3) * 0.08 });
+}
+
+// Cursive "for you" sampled into TextGeometry-style points from a script font
+function sampleCursiveText(text, count) {
+  const c = document.createElement('canvas');
+  c.width = 1200; c.height = 360;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '220px "Great Vibes", "Snell Roundhand", "Brush Script MT", "Segoe Script", "Apple Chancery", cursive';
+  ctx.fillText(text, c.width / 2, c.height / 2 + 10);
+  const data = ctx.getImageData(0, 0, c.width, c.height).data;
+  const pts = [];
+  for (let y = 0; y < c.height; y += 2) {
+    for (let x = 0; x < c.width; x += 2) {
+      if (data[(y * c.width + x) * 4 + 3] > 120) pts.push({ x, y });
+    }
+  }
+  pts.sort((a, b) => a.x - b.x);
+  const out = [];
+  const scale = 6.2 / c.width;
+  for (let i = 0; i < count; i++) {
+    const idx = Math.min(pts.length - 1, Math.floor(((i + 0.5) / count) * pts.length));
+    const p = pts[idx] || { x: c.width / 2, y: c.height / 2 };
+    out.push({
+      x: (p.x - c.width / 2) * scale,
+      y: -(p.y - c.height / 2) * scale,
+      z: (Math.sin(i * 2.4) * 0.06)
+    });
+  }
+  return out;
+}
+// Wait briefly for the cursive webfont so the constellation reads "for you" in script
+await Promise.race([
+  document.fonts.load('220px "Great Vibes"').catch(() => {}),
+  new Promise((resolve) => setTimeout(resolve, 1800))
+]);
+const textTargets = sampleCursiveText('for you', FIREFLY_COUNT);
+
+/* ---------- Timeline / UI ---------- */
+const intro = document.getElementById('intro');
+const skipBtn = document.getElementById('skip');
+const finalEl = document.getElementById('final');
+const progressWrap = document.getElementById('progress');
+const progressBar = progressWrap.querySelector('i');
+const vignette = document.getElementById('vignette');
+
+const urlParams = new URLSearchParams(location.search);
+const startOffset = Number(urlParams.get('t') || 0) * 1000;
+const freezeAt = urlParams.has('freeze') ? Number(urlParams.get('freeze')) : NaN;
+let startTime = performance.now() - (Number.isFinite(startOffset) ? startOffset : 0);
+let finished = false;
+let lastFrame = 0;
+const FRAME_MS = 1000 / 60;
+
+function startSequence(fromEnd = false) {
+  startTime = performance.now() - (fromEnd ? (DURATION - 0.2) * 1000 : 0);
+  finished = false;
+  finalEl.classList.remove('visible');
+  skipBtn.classList.remove('hidden');
+  intro.classList.add('visible');
+  progressWrap.classList.add('visible');
+  if (fromEnd) intro.classList.remove('visible');
+}
+setTimeout(() => intro.classList.add('visible'), 400);
+setTimeout(() => intro.classList.remove('visible'), 5600);
+progressWrap.classList.add('visible');
+skipBtn.addEventListener('click', () => startSequence(true));
+document.getElementById('replay').addEventListener('click', () => startSequence(false));
+
+const smoothstep = (a, b, x) => {
+  const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const lerp = (a, b, t) => a + (b - a) * t;
+
+const camForward = new THREE.Vector3();
+const camRight = new THREE.Vector3();
+const camUp = new THREE.Vector3();
+const shapeCenter = new THREE.Vector3();
+
+/* ---------- Main 60 FPS loop ---------- */
+function animate(now) {
+  requestAnimationFrame(animate);
+  if (now - lastFrame < FRAME_MS - 1) return;
+  lastFrame = now;
+
+  const elapsed = Number.isFinite(freezeAt)
+    ? freezeAt
+    : Math.min((now - startTime) / 1000, DURATION + 60);
+  const p = THREE.MathUtils.clamp(elapsed / DURATION, 0, 1);
+  const night = smoothstep(3.0, 12.0, elapsed);
+  const t = elapsed;
+
+  // Sky + lights
+  skyUniforms.uTime.value = t;
+  skyUniforms.uNight.value = night;
+  grassUniforms.uTime.value = t;
+  grassUniforms.uWindStrength.value = 0.26 + 0.12 * Math.sin(t * 0.4);
+  grassUniforms.uNight.value = night;
+  flowerUniforms.uTime.value = t;
+  flowerUniforms.uNight.value = night;
+  flowerMat.emissiveIntensity = lerp(0.02, 0.36, night);
+  moonLight.intensity = lerp(0.3, 1.45, night);
+  warmFill.intensity = lerp(0.65, 0.12, night);
+  ambient.intensity = lerp(0.34, 0.22, night);
+  scene.fog.color.setRGB(
+    lerp(0.34, 0.043, night),
+    lerp(0.18, 0.063, night),
+    lerp(0.35, 0.149, night)
+  );
+  vignette.style.opacity = String(lerp(0.3, 0.72, night));
+  progressBar.style.width = (p * 100).toFixed(2) + '%';
+
+  // Camera: slow orbital spiral descending into the garden
+  const angle = 0.45 + elapsed * 0.115;
+  const radius = lerp(21.5, 10.5, smoothstep(0, DURATION, elapsed));
+  const height = lerp(9.2, 2.9, smoothstep(0, DURATION, elapsed));
+  const desired = new THREE.Vector3(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
+  camera.position.lerp(desired, 0.045);
+  camera.lookAt(0, 1.45 + night * 0.5, 0);
+  camera.updateMatrixWorld();
+
+  // Fireflies: curl noise -> lerp to heart -> lerp to cursive "for you"
+  camForward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  shapeCenter.copy(camera.position).addScaledVector(camForward, 8.2);
+
+  const toHeart = smoothstep(9.0, 12.5, elapsed);
+  const toText = smoothstep(14.5, 18.0, elapsed);
+  const posAttr = fireflyGeo.attributes.position;
+  for (let i = 0; i < FIREFLY_COUNT; i++) {
+    const s = fireflySeeds[i];
+    const [cx, cy, cz] = curlNoise(s.x * 0.16, s.y * 0.3, s.z * 0.16 + t * 0.22 + s.phase);
+    const wanderX = s.x + cx * 1.15;
+    const wanderY = s.y + Math.sin(t * 0.8 + s.phase) * 0.35 + cy * 0.55;
+    const wanderZ = s.z + cz * 1.15;
+
+    const h = heartTargets[i];
+    const tx = shapeCenter.x + camRight.x * h.x + camUp.x * h.y + camForward.x * h.z;
+    const ty = shapeCenter.y + camRight.y * h.x + camUp.y * h.y + camForward.y * h.z;
+    const tz = shapeCenter.z + camRight.z * h.x + camUp.z * h.y + camForward.z * h.z;
+
+    const w = textTargets[i];
+    const fx = shapeCenter.x + camRight.x * w.x + camUp.x * w.y + camForward.x * w.z;
+    const fy = shapeCenter.y + camRight.y * w.x + camUp.y * w.y + camForward.y * w.z;
+    const fz = shapeCenter.z + camRight.z * w.x + camUp.z * w.y + camForward.z * w.z;
+
+    const heartBlend = toHeart;
+    const x1 = lerp(wanderX, tx, heartBlend);
+    const y1 = lerp(wanderY, ty, heartBlend);
+    const z1 = lerp(wanderZ, tz, heartBlend);
+
+    // gentle shimmer once formed
+    const shimmer = toText * 0.025;
+    posAttr.setXYZ(i,
+      lerp(x1, fx, toText) + Math.sin(t * 2.0 + s.phase) * shimmer,
+      lerp(y1, fy, toText) + Math.cos(t * 1.7 + s.phase) * shimmer,
+      lerp(z1, fz, toText)
+    );
+  }
+  posAttr.needsUpdate = true;
+  fireflyMat.opacity = lerp(0.55, 0.78, night);
+  bloom.strength = lerp(0.85, 1.2, night);
+
+  // The final message
+  if (elapsed >= DURATION && !finished) {
+    finished = true;
+    finalEl.classList.add('visible');
+    skipBtn.classList.add('hidden');
+    progressWrap.classList.remove('visible');
+  }
+
+  composer.render();
+}
+requestAnimationFrame(animate);
+
+/* ---------- Resize ---------- */
+window.addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h);
+  composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  composer.setSize(w, h);
+  bloom.setSize(w, h);
+});
+
+// Expose the little constant in case anyone wants to inspect it ✦
+window.garden = garden;
+</script>
+</body>
+</html>
